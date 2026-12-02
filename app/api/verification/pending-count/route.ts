@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { currentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 
 export async function GET() {
   const user = await currentUser();
@@ -19,6 +20,13 @@ export async function GET() {
     select: { id: true, name: true },
   });
   const orgNames = accountOrganizations.map(x => x.name);
+  const linkedEmploymentConditions: Prisma.EmploymentRecordWhereInput[] = [
+    { organizationId: { in: orgIds } },
+    { organization: { createdByUserId: user.id } },
+  ];
+  for (const name of orgNames) {
+    linkedEmploymentConditions.push({ organization: { name: { equals: name, mode: "insensitive" } } });
+  }
 
   if (!orgIds.length) {
     return NextResponse.json({ total: 0, verification: 0, corrections: 0, additionalInfo: 0 }, { headers: { "Cache-Control": "no-store" } });
@@ -32,11 +40,7 @@ export async function GET() {
       where: {
         status: "PENDING",
         employmentRecord: {
-          OR: [
-            { organizationId: { in: orgIds } },
-            { organization: { createdByUserId: user.id } },
-            ...(orgNames.length ? [{ organization: { name: { in: orgNames, mode: "insensitive" } } }] : []),
-          ],
+          OR: linkedEmploymentConditions,
         },
       },
     }),

@@ -11,8 +11,7 @@ export default function Verify() {
     fetch("/api/me")
       .then(async (r) => {
         if (!r.ok) {
-          setRole(null);
-          setChecking(false);
+          window.location.replace("/login?next=%2Fverify");
           return;
         }
         const d = await r.json();
@@ -20,13 +19,9 @@ export default function Verify() {
           window.location.replace("/candidate");
           return;
         }
-        setRole(d.role);
-        setChecking(false);
+        window.location.replace(d.role === "EMPLOYER" ? "/employer" : "/admin");
       })
-      .catch(() => {
-        setRole(null);
-        setChecking(false);
-      });
+      .catch(() => window.location.replace("/login?next=%2Fverify"));
   }, []);
 
   const dashboardHref = role === "EMPLOYER" ? "/employer" : role === "ADMIN" ? "/admin" : "/";

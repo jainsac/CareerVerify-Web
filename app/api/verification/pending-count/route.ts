@@ -48,11 +48,7 @@ export async function GET() {
       where: {
         status: "PENDING",
         employmentRecord: {
-          OR: [
-            { organizationId: { in: orgIds } },
-            { organization: { createdByUserId: user.id } },
-            ...(orgNames.length ? [{ organization: { name: { in: orgNames, mode: "insensitive" } } }] : []),
-          ],
+          OR: linkedEmploymentConditions,
         },
       },
     }),

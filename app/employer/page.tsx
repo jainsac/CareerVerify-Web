@@ -202,9 +202,6 @@ export default function Employer() {
         <Link className="brand" href="/employer">
           Career<span>Verify</span>
         </Link>
-        <Link className="btn alt" href="/verify">
-          Verify Career ID
-        </Link>
         <Link className="btn alt" href="/verification/incoming" style={{ position: "relative" }}>
           Incoming
           <span style={{ marginLeft: 8, minWidth: 24, height: 24, padding: "0 7px", borderRadius: 999, display: "inline-flex", alignItems: "center", justifyContent: "center", background: pendingIncoming.total > 0 ? "#dc2626" : "#94a3b8", color: "#fff", fontSize: 13, fontWeight: 800 }}>{pendingIncoming.total}</span>

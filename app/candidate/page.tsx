@@ -94,10 +94,30 @@ function ExperienceCard({row,onReload}:{row:Emp;onReload:()=>void}) {
 export default function Candidate(){
  const [careerId,setCareerId]=useState(""),[rows,setRows]=useState<Emp[]>([]),[requests,setRequests]=useState<Verification[]>([]);
  const [loading,setLoading]=useState(true),[message,setMessage]=useState(""),[loggingOut,setLoggingOut]=useState(false);
- const load=()=>Promise.all([
-  fetch("/api/employment").then(r=>r.ok?r.json():[]).then(setRows),
-  fetch("/api/verification/requests").then(r=>r.ok?r.json():[]).then(setRequests),
- ]).finally(()=>setLoading(false));
+ const load=async()=>{
+  setLoading(true);
+  try {
+   const [employmentResponse,requestsResponse]=await Promise.all([
+    fetch("/api/employment",{cache:"no-store"}),
+    fetch("/api/verification/requests",{cache:"no-store"}),
+   ]);
+   const employmentData=await employmentResponse.json();
+   const requestsData=requestsResponse.ok?await requestsResponse.json():[];
+   if(!employmentResponse.ok){
+    setRows([]);
+    setMessage(employmentData.error||"Employment history could not be loaded.");
+   } else {
+    setRows(Array.isArray(employmentData)?employmentData:[]);
+    setMessage("");
+   }
+   setRequests(Array.isArray(requestsData)?requestsData:[]);
+  } catch {
+   setRows([]);
+   setMessage("Unable to load your employment history. Please refresh and try again.");
+  } finally {
+   setLoading(false);
+  }
+ };
  useEffect(()=>{fetch("/api/me").then(r=>r.json()).then(d=>setCareerId(d.careerProfile?.careerId||""));load()},[]);
  const logout=async()=>{setLoggingOut(true);await fetch("/api/auth/logout",{method:"POST"});window.location.href="/login"};
  const consent=async(id:string)=>{setMessage("Submitting consent…");const r=await fetch("/api/verification/consent",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({requestId:id,consent:true})});const d=await r.json();setMessage(r.ok?"Consent granted.":d.error||"Unable to grant consent.");if(r.ok)load()};

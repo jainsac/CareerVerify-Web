@@ -152,17 +152,32 @@ export async function PATCH(req: Request) {
 
 export async function GET() {
   const user = await currentUser();
-  if (!user?.careerProfile) return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  if (!user) {
+    return NextResponse.json({ error: "Please sign in to view your employment history." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
+  if (!user.careerProfile) {
+    return NextResponse.json({ error: "This login does not have an employee Career Profile. Please sign in with your Employee account." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
 
-  return NextResponse.json(
-    await prisma.employmentRecord.findMany({
+  try {
+    const records = await prisma.employmentRecord.findMany({
       where: { careerProfileId: user.careerProfile.id },
       include: {
-        organization: true,
+        organization: { select: { id: true, name: true } },
         documents: { orderBy: { createdAt: "desc" } },
         issueRequests: { orderBy: { createdAt: "desc" }, take: 5 },
       },
-      orderBy: { joinedAt: "desc" },
-    }),
-  );
+      orderBy: [{ joinedAt: "desc" }, { createdAt: "desc" }],
+    });
+
+    return NextResponse.json(records, {
+      headers: { "Cache-Control": "no-store, max-age=0" },
+    });
+  } catch (error) {
+    console.error("Employment history fetch failed:", error);
+    return NextResponse.json(
+      { error: "Employment history could not be loaded. Please refresh and try again." },
+      { status: 500, headers: { "Cache-Control": "no-store" } },
+    );
+  }
 }

@@ -24,7 +24,6 @@ export async function GET() {
   const rows = await prisma.employmentRecord.findMany({
     where: {
       source: "SELF",
-      verifiedAt: null,
       OR: [
         { organizationId: { in: orgIds } },
         { organization: { name: { in: orgNames, mode: "insensitive" } } },
@@ -51,6 +50,9 @@ export async function GET() {
       joinedAt: x.joinedAt,
       leftAt: x.leftAt,
       remarks: x.remarks,
+      status: x.status,
+      verifiedAt: x.verifiedAt,
+      createdAt: x.createdAt,
     })),
   );
 }
